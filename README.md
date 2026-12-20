@@ -164,7 +164,7 @@ Each call's cost is `uncached input × input price + cached input × cached pric
 
 ## Results
 
-All runs are from 2026-12-20 on compute.cheap with `deepseek-v4.1-flash-1214-uncensored`, the only model our key could list. Per million tokens: $0.0938 input, $0.003 cached input, $0.375 output. The recordings and summaries are in [`runs/`](runs/).
+All runs are from 2026-12-20 on [compute.cheap](https://compute.cheap) with `deepseek-v4.1-flash-1214-uncensored`, the only model our key could list. Per million tokens: $0.0938 input, $0.003 cached input, $0.375 output. The recordings and summaries are in [`runs/`](runs/).
 
 ### Cost
 
@@ -396,6 +396,7 @@ This is a research toy. Nothing it prints is a recommendation to trade. It has n
 
 ## Credits
 
+- [compute.cheap](https://compute.cheap), which hosts the DeepSeek V4.1 Flash endpoint every run here used
 - [Polymarket](https://polymarket.com) public APIs (Gamma and the data API)
 - [Google News](https://news.google.com) RSS
 - [GDELT](https://www.gdeltproject.org)
