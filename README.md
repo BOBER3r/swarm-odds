@@ -18,7 +18,7 @@ Each market gets five forecaster personas. First they estimate blind, without th
 
 It is a research toy. In the one backtest we ran it tied the market and did not beat it. See [Honest limits](#honest-limits).
 
-[Why this matters](#why-this-matters) · [Why it's needed](#why-its-needed) · [The technology](#the-technology) · [Results](#results) · [Honest limits](#honest-limits) · [Quick start](#quick-start) · [MCP setup](#use-as-an-mcp-server) · [CLI reference](#cli-reference)
+[Why this matters](#why-this-matters) · [Why it's needed](#why-its-needed) · [The technology](#the-technology) · [Results](#results) · [Honest limits](#honest-limits) · [Install](#install) · [Quick start](#quick-start) · [MCP setup](#use-as-an-mcp-server) · [CLI reference](#cli-reference)
 
 ## Why this matters
 
@@ -250,16 +250,39 @@ The charts are drawn from the files in `runs/` by [`docs/assets/charts/make_char
 
 What the runs do show: about 800 structured LLM calls a minute, with real cost accounting, is cheap enough to try ideas like this on hundreds of markets for under a dollar.
 
-## Quick start
+## Install
 
-You need Rust (the pinned toolchain in `rust-toolchain.toml` installs through rustup), plus Node and pnpm for the dashboard.
+**Claude Code plugin** (MCP server plus a `/swarm-odds:scan` command, nothing to build):
+
+```
+/plugin marketplace add BOBER3r/swarm-odds
+/plugin install swarm-odds@swarm-odds
+```
+
+Put `COMPUTE_CHEAP_API_KEY=...` in `~/.swarm-odds/.env` and restart Claude Code. On first start the plugin downloads the release binary for your machine, checks its SHA-256 and caches it in `~/.swarm-odds/bin`. Runs are recorded in `~/.swarm-odds/runs`. Details: [`plugin/README.md`](plugin/README.md).
+
+**Prebuilt binary** (macOS and Linux, arm64 and x86_64, dashboard built in): download the archive for your machine from the [latest release](https://github.com/BOBER3r/swarm-odds/releases/latest), for example:
+
+```sh
+curl -fsSLO https://github.com/BOBER3r/swarm-odds/releases/download/v0.1.1/swarm-odds-v0.1.1-aarch64-apple-darwin.tar.gz
+tar -xzf swarm-odds-v0.1.1-aarch64-apple-darwin.tar.gz
+./swarm-odds-v0.1.1-aarch64-apple-darwin/swarm --help
+```
+
+Targets: `aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`. Each archive has a `.sha256` next to it.
+
+**From source**: Rust (the pinned toolchain in `rust-toolchain.toml` installs through rustup), plus Node and pnpm for the dashboard. Build the dashboard first so it is compiled into the binary.
+
+```sh
+(cd dashboard && pnpm i && pnpm build)
+cargo build --release
+```
+
+## Quick start
 
 ```sh
 cp .env.example .env              # put your key in COMPUTE_CHEAP_API_KEY
-cargo build --release
-(cd dashboard && pnpm i && pnpm build)
-
-./target/release/swarm scan --markets 20 --keep-serving
+swarm scan --markets 20 --keep-serving
 ```
 
 Open http://127.0.0.1:7777 while it runs. The dashboard server starts with the run. A page opened mid-run catches up from `/api/state`. Without `--keep-serving` the process, and the dashboard, exit when the run ends.
@@ -269,7 +292,7 @@ Open http://127.0.0.1:7777 while it runs. The dashboard server starts with the r
 To watch a recorded real run without a key and without spending anything:
 
 ```sh
-./target/release/swarm replay runs/r_20261220_104727.jsonl --speed 3
+swarm replay runs/r_20261220_104727.jsonl --speed 3   # from a clone of this repo
 ```
 
 Replay waits 3 s before it starts (`--delay`), so you can start a screen recorder.
@@ -286,13 +309,13 @@ Replay waits 3 s before it starts (`--delay`), so you can start a screen recorde
 | `scan_markets` | Runs the swarm on many markets and returns the most mispriced ones plus the run's cost. Recorded to `runs/` like a CLI scan. |
 | `get_cost` | Tokens and USD spent by this server process so far, and the budget left. |
 
-Claude Code:
+Claude Code without the plugin:
 
 ```sh
 claude mcp add swarm-odds \
   -e COMPUTE_CHEAP_API_KEY=cck_your_key_here \
   -e SWARM_RUNS_DIR=/abs/path/to/swarm-odds/runs \
-  -- /abs/path/to/swarm-odds/target/release/swarm mcp
+  -- /abs/path/to/swarm mcp
 ```
 
 Any client that reads an `mcpServers` block:
@@ -301,7 +324,7 @@ Any client that reads an `mcpServers` block:
 {
   "mcpServers": {
     "swarm-odds": {
-      "command": "/abs/path/to/swarm-odds/target/release/swarm",
+      "command": "/abs/path/to/swarm",
       "args": ["mcp"],
       "env": {
         "COMPUTE_CHEAP_API_KEY": "cck_your_key_here",
@@ -313,7 +336,7 @@ Any client that reads an `mcpServers` block:
 }
 ```
 
-The server looks for `.env` in its working directory and the directories above it. An MCP client may start it anywhere, so pass the key as env. `SWARM_RUNS_DIR` keeps recordings in one place for the same reason. The dashboard is found next to the binary (`dashboard/dist`). If port 7777 is busy, the server logs it and keeps running without a dashboard.
+The server looks for `.env` in its working directory and the directories above it. An MCP client may start it anywhere, so pass the key as env. `SWARM_RUNS_DIR` keeps recordings in one place for the same reason. The dashboard is compiled into the binary (a `dashboard/dist` folder on disk, as in a dev checkout, takes precedence). If port 7777 is busy, the server logs it and keeps running without a dashboard.
 
 A typical session: `get_markets` → `estimate_probability(market_id)`, or `scan_markets` for a batch. The budget is per process, so for `swarm mcp` it covers every tool call over the server's lifetime.
 

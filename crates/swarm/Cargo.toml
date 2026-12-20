@@ -25,3 +25,4 @@ axum = { version = "0.8", features = ["ws"] }
 tower-http = { version = "0.6", features = ["fs", "cors"] }
 rmcp = { version = "3.16", features = ["server", "transport-io", "macros"] }
 dotenvy = "0.15"
+rust-embed = { version = "8", features = ["mime-guess"] }

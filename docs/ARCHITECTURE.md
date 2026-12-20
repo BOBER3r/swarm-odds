@@ -25,6 +25,8 @@ crates/
 
 The dashboard (`dashboard/`, Vite + TypeScript) only reads the event stream. It has no other contact with the backend. The event format is in [EVENTS.md](EVENTS.md).
 
+The built dashboard (`dashboard/dist`) is compiled into the binary with `rust-embed`, so release binaries and the Claude Code plugin serve the real UI with no files on disk. When a `dashboard/dist` folder exists on disk (a dev checkout, or `--dashboard-dir`), it is served instead, so dashboard changes show up without a Rust rebuild. Release binaries are built by `.github/workflows/release.yml`, which builds the dashboard first.
+
 ## Data flow
 
 ```mermaid

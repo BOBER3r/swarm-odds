@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "swarm-odds": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/bin/swarm-odds-mcp",
+      "args": []
+    }
+  }
+}

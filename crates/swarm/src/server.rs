@@ -2,7 +2,8 @@
 
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::extract::State;
-use axum::response::{Html, IntoResponse};
+use axum::http::{header, Uri};
+use axum::response::{Html, IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
 use std::net::SocketAddr;
@@ -20,7 +21,43 @@ const PLACEHOLDER: &str = r#"<!doctype html><meta charset=utf-8><title>swarm-odd
 <pre id=log></pre><script>const l=document.getElementById('log');const ws=new WebSocket(`ws://${location.host}/events`);
 ws.onmessage=e=>{l.textContent=(e.data.slice(0,180)+'\n'+l.textContent).slice(0,8000)}</script>"#;
 
-/// Finds `dashboard/dist` next to the working directory or the binary.
+/// The built dashboard, compiled into release binaries (empty if `dashboard/dist`
+/// did not exist at build time; then a placeholder page is served).
+#[derive(rust_embed::RustEmbed)]
+#[folder = "../../dashboard/dist"]
+#[allow_missing = true]
+struct Embedded;
+
+fn has_embedded() -> bool {
+    Embedded::get("index.html").is_some()
+}
+
+async fn embedded(uri: Uri) -> Response {
+    let path = uri.path().trim_start_matches('/');
+    let file = Embedded::get(if path.is_empty() { "index.html" } else { path })
+        .or_else(|| Embedded::get("index.html"));
+    match file {
+        Some(f) => {
+            let cache = if path.starts_with("assets/") {
+                "public, max-age=31536000, immutable"
+            } else {
+                "no-cache"
+            };
+            (
+                [
+                    (header::CONTENT_TYPE, f.metadata.mimetype().to_owned()),
+                    (header::CACHE_CONTROL, cache.to_owned()),
+                ],
+                f.data.into_owned(),
+            )
+                .into_response()
+        }
+        None => Html(PLACEHOLDER).into_response(),
+    }
+}
+
+/// Finds `dashboard/dist` on disk (a dev checkout): explicit path, the working
+/// directory, or next to the binary. Installed binaries use the embedded copy.
 pub fn find_dashboard(explicit: Option<PathBuf>) -> Option<PathBuf> {
     let mut candidates: Vec<PathBuf> = explicit.into_iter().collect();
     candidates.push(PathBuf::from("dashboard/dist"));
@@ -51,20 +88,19 @@ pub async fn serve(
         )
         .with_state(bus)
         .layer(CorsLayer::permissive());
+    let ui = match &dashboard {
+        Some(dir) => dir.display().to_string(),
+        None if has_embedded() => "embedded".into(),
+        None => "placeholder".into(),
+    };
     app = match &dashboard {
         Some(dir) => app
             .fallback_service(ServeDir::new(dir).fallback(ServeFile::new(dir.join("index.html")))),
-        None => app.fallback(|| async { Html(PLACEHOLDER) }),
+        None => app.fallback(embedded),
     };
     let addr = SocketAddr::from(([127, 0, 0, 1], port));
     let listener = tokio::net::TcpListener::bind(addr).await?;
-    tracing::info!(
-        "dashboard on http://{addr}  (ui: {})",
-        dashboard
-            .as_ref()
-            .map(|d| d.display().to_string())
-            .unwrap_or_else(|| "placeholder".into())
-    );
+    tracing::info!("dashboard on http://{addr}  (ui: {ui})");
     axum::serve(listener, app).await?;
     Ok(())
 }
