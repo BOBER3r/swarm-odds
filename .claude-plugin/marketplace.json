@@ -9,7 +9,7 @@
       "name": "swarm-odds",
       "source": "./plugin",
       "description": "MCP server: fan out a swarm of forecaster agents on live Polymarket markets, with a debate round, real token cost and a live dashboard on http://127.0.0.1:7777.",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "category": "research",
       "homepage": "https://github.com/BOBER3r/swarm-odds"
     }

@@ -4,7 +4,7 @@
 # stdout is the MCP channel: everything here writes to stderr only.
 set -eu
 
-VERSION="0.1.1"
+VERSION="0.1.2"
 REPO="BOBER3r/swarm-odds"
 HOME_DIR="${SWARM_ODDS_HOME:-$HOME/.swarm-odds}"
 BIN="${SWARM_ODDS_BIN:-$HOME_DIR/bin/swarm-$VERSION}"

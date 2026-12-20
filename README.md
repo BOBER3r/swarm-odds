@@ -264,9 +264,9 @@ Put `COMPUTE_CHEAP_API_KEY=...` in `~/.swarm-odds/.env` and restart Claude Code.
 **Prebuilt binary** (macOS and Linux, arm64 and x86_64, dashboard built in): download the archive for your machine from the [latest release](https://github.com/BOBER3r/swarm-odds/releases/latest), for example:
 
 ```sh
-curl -fsSLO https://github.com/BOBER3r/swarm-odds/releases/download/v0.1.1/swarm-odds-v0.1.1-aarch64-apple-darwin.tar.gz
-tar -xzf swarm-odds-v0.1.1-aarch64-apple-darwin.tar.gz
-./swarm-odds-v0.1.1-aarch64-apple-darwin/swarm --help
+curl -fsSLO https://github.com/BOBER3r/swarm-odds/releases/download/v0.1.2/swarm-odds-v0.1.2-aarch64-apple-darwin.tar.gz
+tar -xzf swarm-odds-v0.1.2-aarch64-apple-darwin.tar.gz
+./swarm-odds-v0.1.2-aarch64-apple-darwin/swarm --help
 ```
 
 Targets: `aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`. Each archive has a `.sha256` next to it.

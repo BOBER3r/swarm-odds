@@ -19,7 +19,7 @@ name = "swarm"
 path = "src/main.rs"
 
 [dependencies]
-swarm-odds-core = { path = "../swarm-core", version = "=0.1.1" }
+swarm-odds-core = { path = "../swarm-core", version = "=0.1.2" }
 anyhow.workspace = true
 tokio.workspace = true
 serde.workspace = true

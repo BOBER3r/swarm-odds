@@ -1,6 +1,6 @@
 {
   "name": "swarm-odds",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "A swarm of cheap LLM agents pricing live Polymarket markets. MCP tools: get_markets, get_news, estimate_probability, scan_markets, get_cost. Live dashboard on http://127.0.0.1:7777.",
   "author": { "name": "BOBER3r", "url": "https://github.com/BOBER3r" },
   "homepage": "https://github.com/BOBER3r/swarm-odds",
