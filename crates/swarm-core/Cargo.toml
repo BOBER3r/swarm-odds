@@ -1,9 +1,18 @@
 [package]
-name = "swarm-core"
-description = "Swarm-of-agents probability estimation for prediction markets"
+name = "swarm-odds-core"
+description = "Library behind swarm-odds: Polymarket and news clients, an OpenAI-compatible streaming client with cost metering, and a persona swarm that prices prediction markets"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+rust-version.workspace = true
+keywords.workspace = true
+categories = ["science", "api-bindings"]
+readme = "../../README.md"
+
+[lib]
+name = "swarm_core"
 
 [dependencies]
 anyhow.workspace = true

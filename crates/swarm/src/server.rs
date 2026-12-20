@@ -21,10 +21,11 @@ const PLACEHOLDER: &str = r#"<!doctype html><meta charset=utf-8><title>swarm-odd
 <pre id=log></pre><script>const l=document.getElementById('log');const ws=new WebSocket(`ws://${location.host}/events`);
 ws.onmessage=e=>{l.textContent=(e.data.slice(0,180)+'\n'+l.textContent).slice(0,8000)}</script>"#;
 
-/// The built dashboard, compiled into release binaries (empty if `dashboard/dist`
-/// did not exist at build time; then a placeholder page is served).
+/// The built dashboard, compiled into the binary from `crates/swarm/ui` (a copy of
+/// `dashboard/dist` made by `scripts/sync-ui.sh`). Empty if it was missing at build
+/// time; then a placeholder page is served.
 #[derive(rust_embed::RustEmbed)]
-#[folder = "../../dashboard/dist"]
+#[folder = "ui"]
 #[allow_missing = true]
 struct Embedded;
 

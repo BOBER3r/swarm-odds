@@ -1799,23 +1799,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
 
 [[package]]
-name = "swarm-core"
-version = "0.1.1"
-dependencies = [
- "anyhow",
- "chrono",
- "futures",
- "rand 0.8.8",
- "reqwest",
- "schemars",
- "serde",
- "serde_json",
- "thiserror",
- "tokio",
- "tracing",
-]
-
-[[package]]
 name = "swarm-odds"
 version = "0.1.1"
 dependencies = [
@@ -1830,11 +1813,28 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
- "swarm-core",
+ "swarm-odds-core",
  "tokio",
  "tower-http",
  "tracing",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "swarm-odds-core"
+version = "0.1.1"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "futures",
+ "rand 0.8.8",
+ "reqwest",
+ "schemars",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tracing",
 ]
 
 [[package]]

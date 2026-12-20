@@ -271,10 +271,16 @@ tar -xzf swarm-odds-v0.1.1-aarch64-apple-darwin.tar.gz
 
 Targets: `aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`. Each archive has a `.sha256` next to it.
 
-**From source**: Rust (the pinned toolchain in `rust-toolchain.toml` installs through rustup), plus Node and pnpm for the dashboard. Build the dashboard first so it is compiled into the binary.
+**From crates.io** (Rust 1.95+, dashboard included, no Node needed):
 
 ```sh
-(cd dashboard && pnpm i && pnpm build)
+cargo install swarm-odds
+```
+
+**From source**: Rust (the pinned toolchain in `rust-toolchain.toml` installs through rustup), plus Node and pnpm for the dashboard. `scripts/sync-ui.sh` builds the dashboard and copies it into `crates/swarm/ui`, where the binary embeds it.
+
+```sh
+./scripts/sync-ui.sh
 cargo build --release
 ```
 

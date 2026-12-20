@@ -40,7 +40,7 @@ jobs:
           cache: pnpm
           cache-dependency-path: dashboard/pnpm-lock.yaml
       - name: Build dashboard
-        run: pnpm -C dashboard install --frozen-lockfile && pnpm -C dashboard build
+        run: ./scripts/sync-ui.sh
       - uses: dtolnay/rust-toolchain@1.95.0
         with:
           targets: ${{ matrix.target }}
