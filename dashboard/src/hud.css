@@ -1,0 +1,173 @@
+:root {
+  --bg: #04050a;
+  --ink: #ecebe4;
+  --dim: rgba(236, 235, 228, 0.5);
+  --faint: rgba(236, 235, 228, 0.26);
+  --line: rgba(236, 235, 228, 0.14);
+  --up: #c8ff2e;
+  --down: #ff3355;
+  --fair: #8f93a3;
+  --mono: 'Martian Mono', ui-monospace, Menlo, monospace;
+  --disp: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html {
+  /* 16px at 1920x1080; everything in the HUD is in rem so it scales with the window */
+  font-size: min(0.83334vw, 1.48149vh);
+  background: var(--bg);
+}
+html.square { font-size: 1.48149vh; }
+body { overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--mono); -webkit-font-smoothing: antialiased; }
+#gl, #overlay { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+#overlay { pointer-events: none; }
+#hud { position: fixed; inset: 0; pointer-events: none; user-select: none; }
+
+label, .lbl {
+  display: block; font-size: 0.66rem; letter-spacing: 0.2em; font-weight: 500; color: var(--dim); text-transform: uppercase;
+}
+.up { color: var(--up); } .down { color: var(--down); } .fair { color: var(--fair); }
+
+#hud .chrome { position: absolute; inset: 0; }
+
+/* side scrims keep text readable over the field */
+.scrim { position: absolute; top: 0; bottom: 0; width: 34rem; }
+.scrim.l { left: 0; background: linear-gradient(90deg, rgba(4, 5, 10, 0.92) 0%, rgba(4, 5, 10, 0.72) 55%, rgba(4, 5, 10, 0) 100%); }
+.scrim.r { right: 0; width: 38rem; background: linear-gradient(270deg, rgba(4, 5, 10, 0.94) 0%, rgba(4, 5, 10, 0.78) 60%, rgba(4, 5, 10, 0) 100%); }
+
+/* ---------- top bar ---------- */
+.top {
+  position: absolute; left: 2rem; right: 2rem; top: 1.25rem; height: 2.6rem;
+  display: flex; align-items: center; gap: 1.6rem; border-bottom: 1px solid var(--line); padding-bottom: 0.9rem;
+}
+.brand { font-family: var(--disp); font-weight: 900; font-size: 2rem; letter-spacing: 0.04em; line-height: 1; display: flex; align-items: center; gap: 0.55rem; white-space: nowrap; }
+.brand i { width: 1.05rem; height: 1.05rem; border-radius: 50%; border: 0.22rem solid var(--up); border-right-color: transparent; display: block; }
+.brand em { font-style: normal; color: var(--up); }
+.meta { font-size: 0.68rem; letter-spacing: 0.16em; color: var(--dim); white-space: nowrap; text-transform: uppercase; }
+.legend { margin-left: auto; display: flex; gap: 1.1rem; font-size: 0.64rem; letter-spacing: 0.14em; color: var(--dim); white-space: nowrap; }
+.legend span { display: flex; align-items: center; gap: 0.4rem; }
+.legend i { width: 0.5rem; height: 0.5rem; border-radius: 50%; display: block; }
+.status { font-size: 0.72rem; letter-spacing: 0.18em; font-weight: 700; padding: 0.42rem 0.75rem; border: 1px solid var(--line); white-space: nowrap; display: flex; align-items: center; gap: 0.5rem; }
+.status i { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--up); display: block; }
+
+/* ---------- left column ---------- */
+.left { position: absolute; left: 2rem; top: 5.4rem; width: 24.5rem; display: flex; flex-direction: column; gap: 1.5rem; }
+.left section { position: relative; }
+.usd { font-size: 4.15rem; font-weight: 700; line-height: 1.05; letter-spacing: -0.06em; color: var(--up); margin: 0.35rem 0 0.45rem -0.2rem; white-space: nowrap; text-shadow: 0 0 1.6rem rgba(200, 255, 46, 0.35); }
+.usd small { font-size: 0.5em; font-weight: 500; opacity: 0.6; letter-spacing: -0.04em; }
+.sub { font-size: 0.7rem; letter-spacing: 0.12em; color: var(--dim); text-transform: uppercase; }
+.sub b { color: var(--ink); font-weight: 600; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem; }
+.mid { font-size: 2.5rem; font-weight: 700; line-height: 1.1; letter-spacing: -0.05em; margin: 0.25rem 0 0.4rem; white-space: nowrap; }
+.mid small { font-size: 0.42em; font-weight: 500; color: var(--dim); letter-spacing: 0; margin-left: 0.25em; }
+.left canvas { display: block; width: 100%; }
+#tpsG { height: 3.6rem; } #flightG { height: 3.6rem; } #gridG { height: 11.2rem; width: 11.2rem; }
+.tok { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.8rem; margin-top: 0.45rem; }
+.tok b { display: block; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.04em; margin-top: 0.2rem; }
+.cache { margin-top: 0.6rem; height: 0.32rem; background: var(--line); position: relative; }
+.cache i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink); display: block; }
+.mk { display: grid; grid-template-columns: 11.2rem 1fr; gap: 1.3rem; align-items: start; }
+.mk .tally { display: flex; flex-direction: column; gap: 0.55rem; font-size: 0.7rem; letter-spacing: 0.12em; color: var(--dim); }
+.mk .tally b { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.04em; display: inline-block; min-width: 2.2rem; }
+
+/* ---------- focus panel ---------- */
+.right { position: absolute; right: 2rem; top: 5.4rem; width: 28rem; }
+.f-head { display: flex; gap: 0.8rem; align-items: center; font-size: 0.66rem; letter-spacing: 0.16em; color: var(--dim); white-space: nowrap; }
+.f-head .tag { color: var(--bg); background: var(--ink); padding: 0.22rem 0.5rem; font-weight: 700; }
+.f-head .rnd { margin-left: auto; color: var(--ink); font-weight: 700; flex: 0 0 auto; }
+.f-head [data-k='fMeta'] { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.fq { font-family: var(--disp); font-weight: 800; font-size: 2.35rem; line-height: 1.02; letter-spacing: 0.005em; margin: 0.8rem 0 0.9rem; height: 7.2rem; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; text-wrap: balance; }
+#gauge { display: block; width: 100%; height: 8.4rem; }
+.read { display: grid; grid-template-columns: 1fr 1fr 1.25fr; margin-top: 0.7rem; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.read > div { padding: 0.7rem 0 0.6rem; }
+.read > div + div { border-left: 1px solid var(--line); padding-left: 1rem; }
+.read b { display: block; font-size: 2.3rem; font-weight: 700; letter-spacing: -0.06em; line-height: 1.1; margin-top: 0.15rem; white-space: nowrap; }
+.read b small { font-size: 0.45em; font-weight: 500; letter-spacing: 0; margin-left: 0.15em; opacity: 0.75; }
+.lanes { margin-top: 1rem; display: flex; flex-direction: column; gap: 0.62rem; }
+.lane { display: grid; grid-template-columns: 0.55rem 7.2rem 1fr; column-gap: 0.6rem; align-items: baseline; }
+.lane i { width: 0.55rem; height: 0.55rem; border-radius: 50%; display: block; align-self: center; }
+.lane .who { font-size: 0.68rem; letter-spacing: 0.12em; font-weight: 700; white-space: nowrap; }
+.lane .p { font-size: 0.82rem; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; text-align: right; }
+.lane .txt { grid-column: 2 / 4; font-size: 0.68rem; line-height: 1.45; color: var(--dim); white-space: nowrap; overflow: hidden; height: 1rem; }
+.lane.think .txt { color: var(--ink); }
+.msgs { margin-top: 1.1rem; border-top: 1px solid var(--line); padding-top: 0.8rem; display: flex; flex-direction: column; gap: 0.62rem; height: 9.5rem; overflow: hidden; }
+.msg { font-size: 0.68rem; line-height: 1.45; }
+.msg .hd { letter-spacing: 0.12em; font-weight: 700; white-space: nowrap; }
+.msg .hd em { font-style: normal; font-weight: 500; margin-left: 0.6rem; padding: 0.05rem 0.4rem; border: 1px solid currentColor; font-size: 0.6rem; letter-spacing: 0.16em; }
+.msg p { color: var(--ink); font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 0.12rem; }
+
+/* ---------- consensus feed ---------- */
+.feed { position: absolute; left: 28.5rem; right: 32rem; bottom: 1.5rem; height: 3.3rem; overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 78%, transparent 100%); mask-image: linear-gradient(90deg, #000 0, #000 78%, transparent 100%); }
+.feed .rowx { position: absolute; left: 0; top: 0; display: flex; gap: 0.7rem; will-change: transform; }
+.chip { border-left: 0.2rem solid currentColor; padding: 0.3rem 0.9rem 0.3rem 0.65rem; background: rgba(236, 235, 228, 0.045); white-space: nowrap; }
+.chip b { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.04em; margin-right: 0.6rem; }
+.chip span { font-size: 0.66rem; color: var(--ink); letter-spacing: 0.02em; }
+.chip small { display: block; font-size: 0.6rem; letter-spacing: 0.14em; color: var(--dim); margin-top: 0.12rem; }
+
+/* ---------- finale ---------- */
+.finale { position: absolute; right: 2rem; top: 5.4rem; width: 47rem; display: none; }
+.finale::before { content: ''; position: absolute; z-index: -1; inset: -1.5rem -2rem -2rem -6rem; background: linear-gradient(90deg, rgba(4, 5, 10, 0) 0, rgba(4, 5, 10, 0.8) 6rem, rgba(4, 5, 10, 0.88) 100%); -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent 100%); mask-image: linear-gradient(180deg, #000 78%, transparent 100%); }
+html.square .finale::before { display: none; }
+.fin-kicker { font-size: 0.72rem; letter-spacing: 0.22em; color: var(--dim); }
+.fin-title { font-family: var(--disp); font-weight: 900; font-size: 5.6rem; line-height: 0.92; letter-spacing: 0.005em; margin: 0.6rem 0 0.9rem; text-transform: uppercase; }
+.fin-title b { color: var(--up); font-weight: 900; text-shadow: 0 0 2.4rem rgba(200, 255, 46, 0.4); }
+.fin-sub { font-size: 0.78rem; letter-spacing: 0.14em; color: var(--ink); text-transform: uppercase; }
+.fin-sub span { color: var(--dim); margin: 0 0.5rem; }
+.fin-th { margin-top: 1.9rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; font-size: 0.64rem; letter-spacing: 0.2em; color: var(--dim); }
+:root { --frow: 3.25rem; }
+html.square { --frow: 2.7rem; }
+.frows { overflow: hidden; margin-right: -1.2rem; padding-right: 1.2rem; }
+.frows.scroll { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 3%, #000 84%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 3%, #000 84%, transparent 100%); }
+.frows.scroll .frow { grid-template-columns: 0 1fr 11rem 5.6rem; }
+.fbelt { will-change: transform; }
+.frow { display: grid; grid-template-columns: 2rem 1fr 11rem 5.6rem; column-gap: 1rem; align-items: center; height: var(--frow); border-bottom: 1px solid var(--line); will-change: transform, opacity; }
+.frow .rk { font-size: 0.7rem; color: var(--dim); letter-spacing: 0.1em; }
+.frow .q { font-family: var(--disp); font-weight: 700; font-size: 1.42rem; letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.frow .bar { position: relative; height: 1.5rem; }
+.frow .bar .ax { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--faint); }
+.frow .bar .gap { position: absolute; top: 0.45rem; height: 0.6rem; background: currentColor; transform-origin: left center; }
+.frow .bar .mk { position: absolute; top: 0.15rem; width: 2px; height: 1.2rem; background: var(--ink); }
+.frow .bar .lab { position: absolute; top: 1.42rem; font-size: 0.56rem; color: var(--dim); transform: translateX(-50%); letter-spacing: 0.02em; }
+.frow .edge { font-size: 1.45rem; font-weight: 700; letter-spacing: -0.05em; text-align: right; white-space: nowrap; }
+.frow .edge small { font-size: 0.5em; font-weight: 500; margin-left: 0.2em; opacity: 0.7; letter-spacing: 0; }
+
+/* ---------- captions (video director) ---------- */
+.caption { position: absolute; left: 0; right: 0; top: 50%; text-align: center; font-family: var(--disp); font-weight: 900; font-size: 9.5rem; line-height: 0.9; letter-spacing: 0.01em; text-transform: uppercase; display: none; will-change: transform, opacity; text-shadow: 0 0 3rem rgba(4, 5, 10, 0.9), 0 0 0.6rem rgba(4, 5, 10, 0.9); }
+.caption b { color: var(--up); font-weight: 900; }
+.caption small { display: block; font-family: var(--mono); font-weight: 500; font-size: 0.115em; letter-spacing: 0.24em; margin-top: 2.2em; color: var(--ink); line-height: 1.6; }
+.lower { position: absolute; left: 0; right: 0; bottom: 6.4rem; text-align: center; display: none; will-change: transform, opacity; }
+.lower span { display: inline-block; font-family: var(--disp); font-weight: 800; font-size: 3.1rem; letter-spacing: 0.03em; text-transform: uppercase; padding: 0.35rem 1.4rem 0.45rem; background: rgba(4, 5, 10, 0.78); border-left: 0.35rem solid var(--up); line-height: 1.05; }
+.lower span b { color: var(--up); }
+.lower q { display: none; quotes: none; position: absolute; left: 0; right: 0; bottom: calc(100% + 0.7rem); font-size: 1.05rem; letter-spacing: 0.01em; color: var(--ink); text-shadow: 0 0 0.6rem #04050a, 0 0 0.3rem #04050a; white-space: nowrap; }
+.lower q b { font-weight: 600; letter-spacing: 0.08em; }
+html.square .lower q { font-size: 0.9rem; }
+.shade { position: absolute; inset: 0; background: #04050a; opacity: 0; }
+
+/* ---------- square (1:1) layout ---------- */
+html.square .scrim.l { width: 100%; height: 21rem; bottom: auto; background: linear-gradient(180deg, rgba(4, 5, 10, 0.94) 0%, rgba(4, 5, 10, 0.8) 60%, rgba(4, 5, 10, 0) 100%); }
+html.square .scrim.r { width: 100%; height: 22rem; top: auto; left: 0; background: linear-gradient(0deg, rgba(4, 5, 10, 0.95) 0%, rgba(4, 5, 10, 0.84) 62%, rgba(4, 5, 10, 0) 100%); }
+html.square .legend, html.square .meta { display: none; }
+html.square .status { margin-left: auto; }
+html.square .left { right: 2rem; width: auto; flex-direction: row; gap: 2.2rem; align-items: flex-start; }
+html.square .left .spend { flex: 0 0 auto; }
+html.square .left .pair { flex: 1; gap: 1.6rem; }
+html.square .left .tokens, html.square .left .mk .tally, html.square .left .mk label { display: none; }
+html.square .left .mk { display: block; flex: 0 0 auto; }
+html.square #gridG { width: 8.6rem; height: 8.6rem; }
+html.square #tpsG, html.square #flightG { height: 2.6rem; }
+html.square .usd { font-size: 4.3rem; }
+html.square .right { left: 2rem; right: 2rem; width: auto; top: auto; bottom: 1.6rem; display: grid; grid-template-columns: 1fr 1.05fr; column-gap: 2rem; }
+html.square .right .f-head { grid-column: 1 / 3; }
+html.square .fq { font-size: 2.2rem; height: 6.8rem; margin: 0.7rem 0 0.5rem; }
+html.square .right .qcol { grid-column: 1; }
+html.square .right .gcol { grid-column: 2; grid-row: 2 / 4; }
+html.square .lanes, html.square .msgs, html.square .feed { display: none; }
+html.square .read { margin-top: 0; }
+html.square .read b { font-size: 2rem; }
+html.square #gauge { height: 7.4rem; }
+html.square .finale { left: 0; right: 0; width: auto; top: auto; bottom: 0; padding: 5rem 2rem 1.6rem; background: linear-gradient(0deg, rgba(4, 5, 10, 0.97) 0%, rgba(4, 5, 10, 0.93) 78%, rgba(4, 5, 10, 0) 100%); }
+html.square .fin-title { font-size: 5rem; }
+
+html.square .caption { font-size: 8.6rem; }
+html.square .lower { bottom: 24rem; }
+html.square .lower span { font-size: 2.7rem; }

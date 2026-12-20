@@ -1,0 +1,19 @@
+[package]
+name = "swarm-core"
+description = "Swarm-of-agents probability estimation for prediction markets"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+futures.workspace = true
+tracing.workspace = true
+chrono.workspace = true
+rand.workspace = true
+schemars.workspace = true

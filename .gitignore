@@ -1,0 +1,8 @@
+/target
+.env
+node_modules/
+dashboard/dist/
+.DS_Store
+# launch material: videos go on the GitHub release, the tweet pack stays private
+launch/twitter.md
+launch/video/out/

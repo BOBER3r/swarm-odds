@@ -1,0 +1,16 @@
+{
+  "name": "swarm-odds-video",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "final": "node capture.mjs --run",
+    "draft": "node capture.mjs --mock --out out/draft-1920x1080.mp4",
+    "draft:square": "node capture.mjs --mock --size 1080x1080 --out out/draft-1080x1080.mp4",
+    "shots": "node capture.mjs --mock --shots 1,3,6,9,14,19,24",
+    "livecheck": "node livecheck.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  }
+}
