@@ -11,7 +11,7 @@ keywords.workspace = true
 categories.workspace = true
 readme = "../../README.md"
 # `ui/` is the built dashboard (copied from dashboard/dist by scripts/sync-ui.sh,
-# not in git) so `cargo install swarm-odds` serves the real dashboard.
+# committed so the published crate has it) so `cargo install swarm-odds` serves the real dashboard.
 include = ["src/**", "ui/**", "Cargo.toml"]
 
 [[bin]]
