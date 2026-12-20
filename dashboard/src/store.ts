@@ -150,7 +150,6 @@ export class Store {
         from.thinking = true;
         this.touchRound(from);
         m.messages.push({ from: from.idx, to: to.idx, kind: ev.kind, text: ev.text, t: this.now });
-        if (m.messages.length > 8) m.messages.shift();
         break;
       }
       case 'market_consensus': {

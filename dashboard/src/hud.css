@@ -89,6 +89,29 @@ label, .lbl {
 .lane .p { font-size: 0.82rem; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; text-align: right; }
 .lane .txt { grid-column: 2 / 4; font-size: 0.68rem; line-height: 1.45; color: var(--dim); white-space: nowrap; overflow: hidden; height: 1rem; }
 .lane.think .txt { color: var(--ink); }
+.auto { display: none; position: absolute; right: 0; top: -1.65rem; border: 1px solid var(--line); background: rgba(4, 5, 10, 0.9); color: var(--ink); padding: 0.35rem 0.6rem; font: 700 0.62rem var(--mono); letter-spacing: 0.14em; cursor: pointer; }
+.auto:hover, .auto:focus-visible { color: var(--up); border-color: var(--up); outline: none; }
+#hud.interactive .right.pinned .auto { display: block; }
+#hud.interactive #gridG, #hud.interactive .lane, #hud.interactive .chip, #hud.interactive .frow, #hud.interactive .auto { pointer-events: auto; }
+#hud.interactive .lane, #hud.interactive .chip, #hud.interactive .frow { cursor: pointer; }
+#hud.interactive .lane:hover .txt { color: var(--ink); }
+#hud.interactive .lane:focus-visible { outline: 1px solid var(--up); outline-offset: 0.2rem; }
+.right.agent-open .lanes { max-height: calc(100vh - 35rem); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--faint) transparent; }
+.right.agent-open .msgs { display: none; }
+.agent-detail { display: none; grid-column: 1 / 4; padding: 0.65rem 0 0.35rem 1.15rem; user-select: text; cursor: default; }
+.lane.open .agent-detail { display: block; }
+.lane.open .txt { display: none; }
+.agent-rounds { display: flex; gap: 1.4rem; color: var(--dim); font-size: 0.6rem; letter-spacing: 0.12em; }
+.agent-rounds b { color: var(--ink); font-size: 0.76rem; margin-left: 0.3rem; }
+.agent-rationale { margin-top: 0.65rem; color: var(--ink); font-size: 0.72rem; line-height: 1.55; white-space: normal; overflow-wrap: anywhere; }
+.agent-msgs { display: flex; flex-direction: column; gap: 0.7rem; margin-top: 0.8rem; padding-top: 0.7rem; border-top: 1px solid var(--line); }
+.agent-detail .msg p, .agent-detail .msg .hd { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+.agent-detail .msg p { color: var(--dim); }
+.agent-empty { color: var(--faint); font-size: 0.6rem; letter-spacing: 0.14em; }
+.market-tip { display: none; position: fixed; z-index: 5; width: min(25rem, calc(100vw - 1rem)); padding: 0.75rem 0.85rem; border: 1px solid var(--line); border-left: 0.2rem solid var(--up); background: rgba(4, 5, 10, 0.96); box-shadow: 0 0.5rem 2rem rgba(0, 0, 0, 0.35); }
+.tip-q { font-family: var(--disp); font-size: 1.25rem; font-weight: 700; line-height: 1.1; color: var(--ink); }
+.tip-read { display: flex; flex-wrap: wrap; gap: 0.45rem 0.9rem; margin-top: 0.55rem; color: var(--dim); font-size: 0.6rem; letter-spacing: 0.08em; white-space: nowrap; }
+.tip-read b { color: var(--ink); font-weight: 700; }
 .msgs { margin-top: 1.1rem; border-top: 1px solid var(--line); padding-top: 0.8rem; display: flex; flex-direction: column; gap: 0.62rem; height: 9.5rem; overflow: hidden; }
 .msg { font-size: 0.68rem; line-height: 1.45; }
 .msg .hd { letter-spacing: 0.12em; font-weight: 700; white-space: nowrap; }
@@ -162,6 +185,8 @@ html.square .fq { font-size: 2.2rem; height: 6.8rem; margin: 0.7rem 0 0.5rem; }
 html.square .right .qcol { grid-column: 1; }
 html.square .right .gcol { grid-column: 2; grid-row: 2 / 4; }
 html.square .lanes, html.square .msgs, html.square .feed { display: none; }
+html.square #hud.interactive .right.pinned .lanes { display: flex; grid-column: 1 / 3; max-height: 13rem; overflow-y: auto; }
+html.square #hud.interactive .right.pinned .msgs { display: none; }
 html.square .read { margin-top: 0; }
 html.square .read b { font-size: 2rem; }
 html.square #gauge { height: 7.4rem; }

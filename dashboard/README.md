@@ -19,6 +19,14 @@ pnpm build      # static files in dist/, served by the Rust server at http://127
 | `&capture=1&fps=60` | stops the clock; `window.__swarm.step()` advances one frame (used by `launch/video/capture.mjs`) |
 | `&layout=square` or `wide` | force a layout; by default square below a 1.25 aspect ratio |
 
+## Controls
+
+- Hover a market ring to pause its orbit and show its question, prices or status, and edge; click it to pin the focus panel and zoom in.
+- Click another ring, a cell in **Markets priced**, or a mispriced-market ticker row to switch markets.
+- Click an agent row to pin its market and expand its full rationale, round 1 / round 2 probabilities, and peer messages; click again to collapse.
+- Click **← AUTO**, press **Esc**, or click empty space in the scene to clear the pin and resume automatic focus and orbit.
+- `director=1` and `capture=1` disable these controls for deterministic video rendering.
+
 ## Reading the picture
 
 - A ring is a market; the bright arc is the market price, clockwise from 12 o'clock.

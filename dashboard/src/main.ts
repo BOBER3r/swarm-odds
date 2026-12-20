@@ -21,6 +21,8 @@ import type { SwarmEvent } from './protocol';
 const q = new URLSearchParams(location.search);
 const num = (k: string, d: number) => (q.has(k) && isFinite(+q.get(k)!) ? +q.get(k)! : d);
 const CAPTURE = q.get('capture') === '1';
+const DIRECTOR = q.get('director') === '1';
+const INTERACTIVE = !CAPTURE && !DIRECTOR;
 const FPS = num('fps', 60);
 
 declare global {
@@ -44,8 +46,47 @@ async function boot() {
   const stage = new Stage(glCanvas, CAPTURE);
   const field = new Field(store, `${mono}, monospace`);
   stage.scene.add(field.group);
-  const hud = new Hud(store);
+  const hud = new Hud(store, INTERACTIVE);
   const overlay = new Overlay(document.getElementById('overlay') as HTMLCanvasElement, stage, field, hud, store);
+
+  let selected = -1, selectionEpoch = store.epoch;
+  const pointer = { x: 0, y: 0, inside: false };
+  const hitPos = new THREE.Vector3();
+  const hitScreen = { x: 0, y: 0, s: 1 };
+  const hitMarket = (x: number, y: number) => {
+    let best = -1, bestD = Infinity;
+    for (let i = 0; i < store.markets.length; i++) {
+      const mv = field.mv[i];
+      if (!mv || mv.appear < 0.6 || !stage.project(field.marketPos(i, hitPos), hitScreen)) continue;
+      const d = Math.hypot(x - hitScreen.x, y - hitScreen.y);
+      const radius = Math.max(12, Math.min(28, 4 * hitScreen.s));
+      if (d <= radius && d < bestD) { best = i; bestD = d; }
+    }
+    return best;
+  };
+  const selectMarket = (idx: number) => {
+    if (!INTERACTIVE || !store.markets[idx]) return;
+    selected = idx;
+    hud.pin(idx);
+  };
+  const clearSelection = () => {
+    selected = -1;
+    hud.unpin();
+  };
+  hud.onSelect = selectMarket;
+  hud.onClear = clearSelection;
+  if (INTERACTIVE) {
+    glCanvas.addEventListener('pointermove', (e) => {
+      pointer.x = e.clientX; pointer.y = e.clientY; pointer.inside = true;
+    });
+    glCanvas.addEventListener('pointerleave', () => { pointer.inside = false; });
+    glCanvas.addEventListener('click', (e) => {
+      pointer.x = e.clientX; pointer.y = e.clientY; pointer.inside = true;
+      const idx = hitMarket(e.clientX, e.clientY);
+      if (idx >= 0) selectMarket(idx); else clearSelection();
+    });
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') clearSelection(); });
+  }
 
   let square = false;
   const resize = () => {
@@ -78,7 +119,7 @@ async function boot() {
   }
   if (events) {
     player = new Player(events, num('speed', 1));
-    if (q.get('director') === '1') director = new Director(events, player, hud, store);
+    if (DIRECTOR) director = new Director(events, player, hud, store);
   } else {
     const def = location.port === '7777' || (location.port !== '5173' && location.port !== '4173' && location.protocol.startsWith('http') && location.hostname !== '')
       ? location.origin : 'http://127.0.0.1:7777';
@@ -87,7 +128,7 @@ async function boot() {
 
   // ---------------------------------------------------------------- frame
   let playerT0 = 0;
-  let finaleK = 0, zoomK = 0, az = 0.55;
+  let finaleK = 0, zoomK = 0, az = 0.55, hovering = false;
   const zoomTarget = new THREE.Vector3();
   let zoomIdx = -1;
   const tgt = new THREE.Vector3();
@@ -101,23 +142,28 @@ async function boot() {
         mockSeed++; events = mockRun(); player = new Player(events, num('speed', 1)); playerT0 = t;
       }
     }
+    if (selectionEpoch !== store.epoch) { selectionEpoch = store.epoch; clearSelection(); }
+    if (selected >= 0 && !store.markets[selected]) clearSelection();
     let shot = { zoom: 0, focus: -1, finaleCard: 0 };
     if (director) shot = director.update(t);
-    else if (mode === 'live') {
-      hud.statusLabel = live.state === 'live' ? (store.run && !store.finished ? 'LIVE' : store.finished ? 'RUN COMPLETE' : 'STANDBY') : live.state === 'connecting' ? 'CONNECTING' : 'OFFLINE · RETRYING';
-      hud.statusColor = live.state === 'live' ? CSS.up : live.state === 'connecting' ? '#ffd23f' : CSS.down;
-    } else {
-      hud.statusLabel = mode === 'mock' ? 'MOCK DATA' : `REPLAY ×${player!.speed.toFixed(1)}`;
-      hud.statusColor = '#ffd23f';
+    else {
+      if (selected >= 0) shot = { zoom: 1, focus: selected, finaleCard: 0 };
+      if (mode === 'live') {
+        hud.statusLabel = live.state === 'live' ? (store.run && !store.finished ? 'LIVE' : store.finished ? 'RUN COMPLETE' : 'STANDBY') : live.state === 'connecting' ? 'CONNECTING' : 'OFFLINE · RETRYING';
+        hud.statusColor = live.state === 'live' ? CSS.up : live.state === 'connecting' ? '#ffd23f' : CSS.down;
+      } else {
+        hud.statusLabel = mode === 'mock' ? 'MOCK DATA' : `REPLAY ×${player!.speed.toFixed(1)}`;
+        hud.statusColor = '#ffd23f';
+      }
     }
 
     // camera
     const k = (r: number) => 1 - Math.exp(-dt * r);
     finaleK += ((store.finished ? 1 : 0) - finaleK) * k(1.8);
-    zoomK = shot.zoom;
+    zoomK = director ? shot.zoom : zoomK + (shot.zoom - zoomK) * k(4.5);
     if (shot.focus >= 0 && field.mv[shot.focus]) { zoomIdx = shot.focus; }
     if (zoomIdx >= 0 && field.mv[zoomIdx]) field.marketPos(zoomIdx, zoomTarget);
-    az += dt * (0.055 - 0.03 * finaleK + 0.05 * zoomK);
+    if (!hovering) az += dt * (0.055 - 0.03 * finaleK + 0.05 * zoomK);
     const R = field.discR;
     const fit = stage.fitDist(R, square ? 0.94 : 0.62);
     const rig = stage.rig;
@@ -130,6 +176,12 @@ async function boot() {
     rig.shift = square ? 0 : R * 0.5 * finaleK * (1 - zoomK);
     if (square) rig.target.y -= R * (0.02 + 0.58 * finaleK) * (1 - zoomK);
     stage.applyRig();
+    if (INTERACTIVE) {
+      const hover = pointer.inside ? hitMarket(pointer.x, pointer.y) : -1;
+      hovering = hover >= 0;
+      glCanvas.style.cursor = hover >= 0 ? 'pointer' : '';
+      hud.hover(hover, pointer.x, pointer.y);
+    }
 
     field.focus = hud.focus;
     field.finale = finaleK;

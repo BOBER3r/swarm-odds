@@ -27,8 +27,10 @@ export class Hud {
   root: HTMLElement;
   /** market idx shown in the focus panel */
   focus = -1;
-  /** set by the director to pin the focus panel */
+  /** set by the director or a viewer selection to pin the focus panel */
   focusLock = -1;
+  onSelect: ((idx: number) => void) | null = null;
+  onClear: (() => void) | null = null;
   statusLabel = 'LIVE';
   statusColor = CSS.up;
   showFinale = true;
@@ -49,10 +51,12 @@ export class Hud {
   private finaleFor: RunFinished | null = null;
   private finRows: { el: HTMLElement; m: number; gap: HTMLElement }[] = [];
   private lanesFor = ''; private msgKey = ''; private legendKey = '';
+  private expandedAgent = -1;
   private rem = 16;
 
-  constructor(private store: Store) {
+  constructor(private store: Store, private interactive = false) {
     this.root = document.getElementById('hud')!;
+    this.root.classList.toggle('interactive', interactive);
     this.root.innerHTML = `
       <div class="chrome" data-k="chrome">
       <div class="scrim l"></div><div class="scrim r"></div>
@@ -95,6 +99,7 @@ export class Hud {
         </section>
       </aside>
       <aside class="right" data-k="right">
+        <button class="auto" data-k="auto" type="button" aria-label="Return to automatic focus">← AUTO</button>
         <div class="f-head"><span class="tag" data-k="fCat">—</span><span data-k="fMeta"></span><span class="rnd" data-k="fRnd"></span></div>
         <div class="qcol"><div class="fq" data-k="fq">Waiting for markets…</div></div>
         <div class="gcol">
@@ -113,12 +118,83 @@ export class Hud {
       </div>
       <div class="shade" data-k="shade"></div>
       <div class="lower" data-k="lower"><span></span><q></q></div>
-      <div class="caption" data-k="caption"></div>`;
+      <div class="caption" data-k="caption"></div>
+      <div class="market-tip" data-k="tip"></div>`;
     this.root.querySelectorAll<HTMLElement>('[data-k]').forEach((e) => (this.el[e.dataset.k!] = e));
     this.mTps = new Meter($(this.root, '#tpsG') as HTMLCanvasElement);
     this.mFlight = new Meter($(this.root, '#flightG') as HTMLCanvasElement);
     this.mGrid = new Meter($(this.root, '#gridG') as HTMLCanvasElement);
     this.mGauge = new Meter($(this.root, '#gauge') as HTMLCanvasElement);
+    if (!interactive) return;
+
+    this.el.auto.addEventListener('click', () => this.onClear?.());
+    this.mGrid.cv.addEventListener('click', (e) => {
+      const r = this.mGrid.cv.getBoundingClientRect();
+      const n = Math.max(store.totals.marketsTotal, store.markets.length, 1);
+      const cols = Math.ceil(Math.sqrt(n)), cell = this.mGrid.w / cols;
+      const x = (e.clientX - r.left) * this.mGrid.w / r.width;
+      const y = (e.clientY - r.top) * this.mGrid.h / r.height;
+      const idx = Math.floor(y / cell) * cols + Math.floor(x / cell);
+      if (x >= 0 && y >= 0 && idx < store.markets.length) this.onSelect?.(idx);
+    });
+    this.mGrid.cv.addEventListener('pointermove', (e) => {
+      const r = this.mGrid.cv.getBoundingClientRect();
+      const n = Math.max(store.totals.marketsTotal, store.markets.length, 1);
+      const cols = Math.ceil(Math.sqrt(n)), cell = this.mGrid.w / cols;
+      const idx = Math.floor((e.clientY - r.top) / cell) * cols + Math.floor((e.clientX - r.left) / cell);
+      this.mGrid.cv.style.cursor = idx >= 0 && idx < store.markets.length ? 'pointer' : '';
+    });
+    this.mGrid.cv.addEventListener('pointerleave', () => { this.mGrid.cv.style.cursor = ''; });
+    this.el.feed.addEventListener('click', (e) => {
+      const chip = (e.target as HTMLElement).closest<HTMLElement>('.chip');
+      if (chip) this.onSelect?.(Number(chip.dataset.market));
+    });
+    this.el.finale.addEventListener('click', (e) => {
+      const row = (e.target as HTMLElement).closest<HTMLElement>('.frow');
+      const m = row?.dataset.market ? store.market(row.dataset.market) : undefined;
+      if (m) this.onSelect?.(m.idx);
+    });
+    const toggleLane = (lane: HTMLElement) => {
+      const ai = Number(lane.dataset.agent), expand = this.expandedAgent !== ai;
+      this.onSelect?.(this.focus);
+      this.expandedAgent = expand ? ai : -1;
+      this.lanesFor = '';
+    };
+    this.el.lanes.addEventListener('click', (e) => {
+      const lane = (e.target as HTMLElement).closest<HTMLElement>('.lane');
+      if (lane) toggleLane(lane);
+    });
+    this.el.lanes.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const lane = (e.target as HTMLElement).closest<HTMLElement>('.lane');
+      if (lane) { e.preventDefault(); toggleLane(lane); }
+    });
+  }
+
+  pin(idx: number) {
+    if (this.focusLock !== idx) { this.expandedAgent = -1; this.lanesFor = ''; }
+    this.focusLock = idx;
+  }
+  unpin() {
+    this.focusLock = -1; this.expandedAgent = -1; this.lanesFor = '';
+    this.el.right.classList.remove('pinned', 'agent-open');
+  }
+  hover(idx: number, x: number, y: number) {
+    const tip = this.el.tip, m = this.store.markets[idx];
+    if (!this.interactive || !m) { tip.style.display = 'none'; return; }
+    const done = m.status === MStatus.Done;
+    const state = done ? `SWARM ${pct0(m.swarmP)}%` : m.status === MStatus.Active ? (m.round >= 2 ? 'ROUND 2' : 'ROUND 1') : 'QUEUED';
+    let edge = done ? m.edge : NaN;
+    if (!done) {
+      const ps = m.agents.map((ai) => this.store.agents[ai].p).filter((p) => p >= 0).sort((a, b) => a - b);
+      if (ps.length) edge = (ps.length % 2 ? ps[(ps.length - 1) / 2] : (ps[ps.length / 2 - 1] + ps[ps.length / 2]) / 2) - m.marketP;
+    }
+    const html = `<div class="tip-q">${esc(m.question)}</div><div class="tip-read"><span>MARKET ${pct0(m.marketP)}%</span><span>${state}</span><b style="color:${Number.isFinite(edge) ? edgeCss(edge) : 'var(--dim)'}">EDGE ${Number.isFinite(edge) ? pts(edge) + ' PTS' : '—'}</b></div>`;
+    if (tip.dataset.h !== html) { tip.dataset.h = html; tip.innerHTML = html; }
+    tip.style.display = 'block';
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(8, Math.min(x + 16, window.innerWidth - w - 8)) + 'px';
+    tip.style.top = Math.max(8, Math.min(y + 18, window.innerHeight - h - 8)) + 'px';
   }
 
   resize(dpr: number) {
@@ -128,7 +204,8 @@ export class Hud {
   }
 
   private reset() {
-    this.focus = -1; this.focusSince = -99;
+    this.focus = -1; this.focusSince = -99; this.expandedAgent = -1;
+    this.el.right.classList.remove('pinned', 'agent-open'); this.el.tip.style.display = 'none';
     this.shown = { usd: 0, calls: 0, tps: 0, flight: 0, input: 0, cached: 0, output: 0 };
     this.tpsHist.fill(0);
     this.chips = []; this.el.feed.innerHTML = ''; this.seenDone.clear(); this.feedOff = 0;
@@ -273,7 +350,7 @@ export class Hud {
   private pickFocus(t: number) {
     const s = this.store;
     if (this.focusLock >= 0 && s.markets[this.focusLock]) {
-      if (this.focus !== this.focusLock) { this.focus = this.focusLock; this.focusSince = t; this.gMed = -1; this.needle.fill(-1); }
+      if (this.focus !== this.focusLock) { this.focus = this.focusLock; this.focusSince = t; this.gMed = -1; this.needle.fill(-1); this.expandedAgent = -1; }
       return;
     }
     const cur = s.markets[this.focus];
@@ -288,12 +365,13 @@ export class Hud {
       if (m.tActive > bestT) { bestT = m.tActive; best = m.idx; }
     }
     if (best < 0 && !cur) for (const m of s.markets) if (m.status !== MStatus.Done) { best = m.idx; break; }
-    if (best >= 0) { this.focus = best; this.focusSince = t; this.gMed = -1; this.needle.fill(-1); this.gLo = 0; this.gHi = 1; }
+    if (best >= 0) { this.focus = best; this.focusSince = t; this.gMed = -1; this.needle.fill(-1); this.gLo = 0; this.gHi = 1; this.expandedAgent = -1; }
   }
 
   private drawFocus(dt: number, t: number) {
     const s = this.store, el = this.el, m = s.markets[this.focus];
     if (!m) { this.drawGauge(null, dt, t); return; }
+    el.right.classList.toggle('pinned', this.interactive && this.focusLock === m.idx);
     setText(el.fCat, m.category.toUpperCase());
     const bits = [];
     if (m.volume) bits.push('VOL ' + volShort(m.volume));
@@ -324,20 +402,37 @@ export class Hud {
       this.lanesFor = key;
       el.lanes.innerHTML = m.agents.map((ai) => {
         const p = PERSONAS[s.agents[ai].persona];
-        return `<div class="lane"><i style="background:${p.css}"></i><span class="who" style="color:${p.css}">${p.short}</span><span class="p"></span><div class="txt"></div></div>`;
+        const open = ai === this.expandedAgent;
+        return `<div class="lane${open ? ' open' : ''}" data-agent="${ai}"${this.interactive ? ` role="button" tabindex="0" aria-expanded="${open}"` : ''}><i style="background:${p.css}"></i><span class="who" style="color:${p.css}">${p.short}</span><span class="p"></span><div class="txt"></div><div class="agent-detail"></div></div>`;
       }).join('');
     }
     const lanes = el.lanes.children;
+    el.right.classList.toggle('agent-open', this.interactive && m.agents.includes(this.expandedAgent));
     for (let i = 0; i < m.agents.length && i < lanes.length; i++) {
-      const a = s.agents[m.agents[i]], ln = lanes[i] as HTMLElement;
+      const ai = m.agents[i], a = s.agents[ai], ln = lanes[i] as HTMLElement;
       const pEl = ln.children[2] as HTMLElement, tEl = ln.children[3] as HTMLElement;
       const p = a.p2 >= 0 ? `${a.p1 >= 0 ? pct0(a.p1) + ' → ' : ''}${pct0(a.p2)}%` : a.p1 >= 0 ? pct0(a.p1) + '%' : '··';
       setText(pEl, p);
-      const cls = a.thinking ? 'lane think' : 'lane';
+      const open = ai === this.expandedAgent;
+      const cls = `lane${a.thinking ? ' think' : ''}${open ? ' open' : ''}`;
       if (ln.className !== cls) ln.className = cls;
+      if (this.interactive && ln.getAttribute('aria-expanded') !== String(open)) ln.setAttribute('aria-expanded', String(open));
       const caret = a.thinking ? (Math.floor(t * 8) % 2 ? '▌' : ' ') : '';
       const txt = a.thinking ? (a.text ? a.text.slice(-50) : clip(a.rationale, 49)) + caret : clip(a.rationale || a.text, 51);
       setText(tEl, txt);
+      const detail = ln.children[4] as HTMLElement;
+      if (!open) { if (detail.innerHTML) detail.innerHTML = ''; continue; }
+      const peer = m.messages.filter((x) => x.from === ai || x.to === ai);
+      const detailKey = [a.p1, a.p2, a.rationale, a.text, peer.length, peer[peer.length - 1]?.t ?? -1].join('|');
+      if (detail.dataset.k === detailKey) continue;
+      detail.dataset.k = detailKey;
+      detail.innerHTML = `
+        <div class="agent-rounds"><span>ROUND 1 <b>${a.p1 >= 0 ? pct0(a.p1) + '%' : '—'}</b></span><span>ROUND 2 <b>${a.p2 >= 0 ? pct0(a.p2) + '%' : '—'}</b></span></div>
+        <div class="agent-rationale">${esc(a.rationale || a.text) || 'Waiting for estimate…'}</div>
+        <div class="agent-msgs">${peer.length ? peer.map((x) => {
+          const other = s.agents[x.from === ai ? x.to : x.from], p = PERSONAS[other.persona];
+          return `<div class="msg"><div class="hd"><span style="color:${p.css}">${x.from === ai ? 'TO' : 'FROM'} ${p.short}</span><em style="color:${kindCss(x.kind)}">${esc(x.kind.toUpperCase())}</em></div><p>“${esc(x.text)}”</p></div>`;
+        }).join('') : '<div class="agent-empty">NO PEER MESSAGES</div>'}</div>`;
     }
 
     // messages
@@ -428,6 +523,7 @@ export class Hud {
   private addChip(m: Market, t: number) {
     const el = document.createElement('div');
     el.className = 'chip';
+    el.dataset.market = String(m.idx);
     el.style.color = edgeCss(m.edge);
     const arrow = m.edge > 0.03 ? '▲' : m.edge < -0.03 ? '▼' : '◆';
     el.innerHTML = `<b>${arrow} ${pts(m.edge)}</b><span>${esc(clip(m.question, 34))}</span><small>MARKET ${pct0(m.marketP)}% → SWARM ${pct0(m.swarmP)}%</small>`;
@@ -450,6 +546,11 @@ export class Hud {
   // ------------------------------------------------------------------ finale
   private updateFinale(t: number) {
     const s = this.store, el = this.el, f = s.finished;
+    if (this.interactive && this.focusLock >= 0 && s.markets[this.focusLock]) {
+      this.finaleFor = null; el.finale.style.display = 'none';
+      el.right.style.display = ''; el.right.style.opacity = '1';
+      return;
+    }
     if (!f || !this.showFinale) { if (this.finaleFor) { this.finaleFor = null; el.finale.style.display = 'none'; el.right.style.display = ''; el.right.style.opacity = '1'; } return; }
     if (this.finaleFor !== f) {
       this.finaleFor = f;
@@ -467,7 +568,7 @@ export class Hud {
         <div class="fin-th"><span>${this.finaleScroll ? 'WHERE THE SWARM DISAGREES WITH THE MARKET' : 'BIGGEST GAPS · SWARM vs MARKET'}</span><span>${this.finaleScroll ? 'GAP' : 'EDGE'}</span></div>
         <div class="frows${this.finaleScroll ? ' scroll' : ''}" style="height:calc(${vis} * var(--frow))"><div class="fbelt">${rows.map((r, i) => {
           const c = edgeCss(r.edge), lo = Math.min(r.market_p, r.swarm_p), w = Math.abs(r.swarm_p - r.market_p);
-          return `<div class="frow" style="color:${c}"><span class="rk">${this.finaleScroll ? '' : String(i + 1).padStart(2, '0')}</span><span class="q" style="color:var(--ink)">${esc(r.question)}</span>
+          return `<div class="frow" data-market="${esc(r.market_id)}" style="color:${c}"><span class="rk">${this.finaleScroll ? '' : String(i + 1).padStart(2, '0')}</span><span class="q" style="color:var(--ink)">${esc(r.question)}</span>
             <span class="bar"><span class="ax"></span><span class="gap" style="left:${(lo * 100).toFixed(1)}%;width:${(w * 100).toFixed(1)}%"></span><span class="mk" style="left:${(r.market_p * 100).toFixed(1)}%"></span>
             <span class="lab" style="left:${(r.market_p * 100).toFixed(1)}%">${pct0(r.market_p)}</span><span class="lab" style="left:${(r.swarm_p * 100).toFixed(1)}%;color:${c}">${pct0(r.swarm_p)}</span></span>
             <span class="edge">${pts(r.edge)}<small>pts</small></span></div>`;
